@@ -1,0 +1,7 @@
+{
+  "name": "HygieneSense AI Dashboard",
+  "description": "A centralized, real-time public hygiene and odor intelligence monitoring system for city authorities, featuring AI-driven trend analysis and automated alerts.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
