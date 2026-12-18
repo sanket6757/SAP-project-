@@ -2,8 +2,8 @@
 # HygieneSense AI - Single Sensor Backend with BME688 support
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+import asyncio
 import random
-import time
 
 app = FastAPI()
 
@@ -15,10 +15,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
 @app.get("/predict")
 async def predict():
     # Simulate inference for BME688 sensor unit
-    time.sleep(0.05)
+    await asyncio.sleep(0.05)
     
     # BME688 Realistic data ranges
     temp = round(random.uniform(22.0, 31.0), 2)
@@ -27,15 +32,17 @@ async def predict():
     # Gas resistance usually drops when VOCs/Odors increase
     gas_res = random.randint(80000, 250000)
     
-    # Simple logic: higher humidity/temp = lower hygiene score
-    hygiene_score = max(0, 100 - (humid * 0.5) - (temp * 1.5))
-    odor_level = round((250000 - gas_res) / 25000, 1) # Normalizing gas res to 0-10 odor scale
-    
+    # Gas resistance drops when VOCs/odors rise; map it to a 0-10 odor scale
+    odor_level = round(max(1.0, (250000 - gas_res) / 25000), 1)
+    # Score starts at 100 and loses points for odor and for heat/humidity above comfort
+    hygiene_score = 100 - odor_level * 5 - max(0, humid - 55) * 0.6 - max(0, temp - 27) * 2
+    hygiene_score = max(0, min(100, hygiene_score))
+
     results = [
         {
             "locationId": "SNSR-001",
             "hygieneScore": int(hygiene_score),
-            "odorLevel": max(1.0, odor_level),
+            "odorLevel": odor_level,
             "wasteLevel": random.randint(30, 80),
             "temperature": temp,
             "humidity": humid,
